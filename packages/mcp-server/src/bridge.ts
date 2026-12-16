@@ -16,10 +16,11 @@ import {
   type CallToolResult,
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
+import { trustedEndpoint } from "./endpoint.js";
 import { HEADLESS_INSTRUCTIONS, HEADLESS_TOOLS, Headless } from "./headless.js";
 import { DEFAULT_API_URL, RestClient } from "./rest.js";
 
-export const VERSION = "2.0.0";
+export const VERSION = "2.0.1";
 export const DEFAULT_MCP_URL = "https://mcp.tronrental.com/mcp";
 
 export interface BridgeConfig {
@@ -53,15 +54,17 @@ export function remoteErrorText(e: unknown): string {
 export class Bridge {
   private remote: Client | null = null;
   private apiKey: string | undefined;
-  private readonly mcpUrl: string;
+  private readonly mcpUrl: URL;
   readonly headless: Headless;
   /** Set once a key is issued mid-session: the client re-reads tools/list. */
   onToolsChanged: () => Promise<void> = async () => {};
 
   constructor(private config: BridgeConfig) {
     this.apiKey = config.apiKey || undefined;
-    this.mcpUrl = config.mcpUrl || DEFAULT_MCP_URL;
-    const rest = new RestClient(config.apiUrl || DEFAULT_API_URL, USER_AGENT, config.fetchFn);
+    // Both are checked before anything is sent: the key goes to one, the password to the other.
+    this.mcpUrl = trustedEndpoint("TRONRENTAL_MCP_URL", config.mcpUrl || DEFAULT_MCP_URL);
+    const apiUrl = trustedEndpoint("TRONRENTAL_API_URL", config.apiUrl || DEFAULT_API_URL);
+    const rest = new RestClient(apiUrl.href, USER_AGENT, config.fetchFn);
     this.headless = new Headless(rest, async (key) => {
       this.apiKey = key;
       await this.closeRemote();
@@ -78,7 +81,7 @@ export class Bridge {
     const headers: Record<string, string> = { "X-API-Key": this.apiKey!, "User-Agent": USER_AGENT };
     if (this.config.accountId) headers["X-Account-Id"] = this.config.accountId;
     const client = new Client({ name: "tronrental-mcp", version: VERSION });
-    const transport = new StreamableHTTPClientTransport(new URL(this.mcpUrl), {
+    const transport = new StreamableHTTPClientTransport(this.mcpUrl, {
       requestInit: { headers },
       fetch: this.config.fetchFn,
     });

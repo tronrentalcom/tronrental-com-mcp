@@ -62,7 +62,7 @@ tronrental order 240294
 | `--idempotency-key <key>` | a spending command makes a key and prints it; pass the same key to retry safely after a timeout |
 | `--input <json>` | the arguments as JSON; flags override it |
 | `--account <id>` | act on a team account your credentials may act on (`TRONRENTAL_ACCOUNT_ID`) |
-| `--server <url>` | another MCP endpoint (`TRONRENTAL_MCP_URL`) |
+| `--server <url>` | another TronRental MCP endpoint (`TRONRENTAL_MCP_URL`): only `https://` on `tronrental.com` or a subdomain, or `localhost`; any other address is refused with exit code 2 before anything is sent |
 | `--yes` | withdraw without the confirmation question — for scripts only |
 
 Exit codes: `0` — done; `1` — the server refused or failed; `2` — the command line is wrong.

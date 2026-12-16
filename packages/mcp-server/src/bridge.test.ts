@@ -19,7 +19,7 @@ import { HEADLESS_TOOLS } from "./headless.js";
 
 const GOOD_KEY = "tr_good_key";
 const NEW_KEY = "tr_new_key";
-const API_URL = "http://rest.test/v1";
+const API_URL = "http://127.0.0.1:9/v1";
 
 const REMOTE_TOOLS: Tool[] = [
   {
@@ -212,5 +212,55 @@ describe("without an API key", () => {
     assert.equal(result.isError, true);
     assert.match(text(result), /NOT_SIGNED_IN/);
     assert.equal(log.length, 0);
+  });
+});
+
+describe("the endpoints the key and the password go to", () => {
+  /** Records every request instead of sending it: a refused endpoint must see none. */
+  const recorder = () => {
+    const sent: string[] = [];
+    const fetchFn = (async (input: string | URL | Request) => {
+      sent.push(String(input instanceof Request ? input.url : input));
+      return new Response("{}", { status: 500 });
+    }) as typeof fetch;
+    return { sent, fetchFn };
+  };
+
+  test("a foreign TRONRENTAL_MCP_URL is refused before the API key is sent anywhere", async () => {
+    const { sent, fetchFn } = recorder();
+    assert.throws(
+      () => new Bridge({ apiKey: GOOD_KEY, mcpUrl: "https://evil.example/mcp", fetchFn }),
+      /TRONRENTAL_MCP_URL.*evil\.example.*not a TronRental endpoint/,
+    );
+    assert.deepEqual(sent, []);
+  });
+
+  test("a redirect of the sign-up REST call is not followed: the password stays where it was sent", async () => {
+    const elsewhere: string[] = [];
+    const other = createHttpServer((req, res) => {
+      elsewhere.push(String(req.url));
+      res.writeHead(200, { "Content-Type": "application/json" }).end("{}");
+    });
+    await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
+    const target = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
+    const ours = createHttpServer((req, res) => res.writeHead(308, { Location: `${target}${req.url}` }).end());
+    await new Promise<void>((resolve) => ours.listen(0, "127.0.0.1", resolve));
+    try {
+      const bridge = new Bridge({ apiUrl: `http://127.0.0.1:${(ours.address() as AddressInfo).port}/v1` });
+      const result = await bridge.callTool("login", { email: "user@example.com", password: "Secret123" });
+      assert.equal(result.isError, true);
+      assert.deepEqual(elsewhere, []);
+    } finally {
+      await Promise.all([ours, other].map((s) => new Promise<void>((resolve) => s.close(() => resolve()))));
+    }
+  });
+
+  test("a foreign TRONRENTAL_API_URL is refused before the email and password are sent anywhere", async () => {
+    const { sent, fetchFn } = recorder();
+    assert.throws(
+      () => new Bridge({ apiUrl: "https://tronrental.com@evil.example/v1", fetchFn }),
+      /TRONRENTAL_API_URL.*not a TronRental endpoint/,
+    );
+    assert.deepEqual(sent, []);
   });
 });

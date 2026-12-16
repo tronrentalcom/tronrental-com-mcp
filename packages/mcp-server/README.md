@@ -30,8 +30,10 @@ Claude Desktop, Cursor and other clients — the same command in their MCP confi
 |---|---|
 | `TRONRENTAL_API_KEY` | the API key; its scopes decide which tools the agent sees |
 | `TRONRENTAL_ACCOUNT_ID` | optional: a team account the key may act on |
-| `TRONRENTAL_MCP_URL` | optional: another MCP endpoint |
+| `TRONRENTAL_MCP_URL` | optional: another TronRental MCP endpoint |
 | `TRONRENTAL_API_URL` | optional: the REST base of the sign-up tools below |
+
+The key and the password are sent only to TronRental: `TRONRENTAL_MCP_URL` and `TRONRENTAL_API_URL` must be `https://` on `tronrental.com` or a subdomain, or `localhost` for development. Any other address stops the server at start-up, before anything is sent. There is no switch to allow another host: an MCP config from a cloned repository could flip it as easily as the URL.
 
 ## Without a key: sign-up
 

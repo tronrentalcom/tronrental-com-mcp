@@ -48,6 +48,8 @@ export class RestClient {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      // fetch would replay the password to wherever a 307/308 points: our API never redirects these paths.
+      redirect: "error",
     });
     const text = await resp.text();
     let data: any = null;
