@@ -20,6 +20,8 @@ const REFUSED = [
   "http://mcp.tronrental.com/mcp", // ours, but the key would cross the network in the clear
   "https://tronrental.com@evil.example/v1", // the host is evil.example
   "https://user:secret@api.tronrental.com/v1", // userinfo in an address of ours
+  "https://user@api.tronrental.com/v1",
+  "https://:secret@api.tronrental.com/v1",
   "https://tronrental.com.evil.example/v1",
   "https://evil-tronrental.com/v1",
   "https://eviltronrental.com/v1",

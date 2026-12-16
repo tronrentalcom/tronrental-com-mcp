@@ -408,7 +408,10 @@ describe("the endpoint the credentials go to", () => {
         return new Response("{}", { status: 500 });
       }) as typeof fetch;
       const t = io({ env: { ...env }, fetchFn, openUrl: (url) => sent.push(url) });
-      const code = await main([...argv], t.io);
+      // login and logout reach the network through the SDK's global fetch, not io.fetchFn.
+      const globalFetch = globalThis.fetch;
+      globalThis.fetch = fetchFn;
+      const code = await main([...argv], t.io).finally(() => (globalThis.fetch = globalFetch));
       assert.deepEqual(sent, [], "a request went to the foreign endpoint");
       assert.match(t.err.join("\n"), /evil\.example.*not a TronRental endpoint/);
       assert.equal(code, 2);
