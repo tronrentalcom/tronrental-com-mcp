@@ -9,17 +9,26 @@
  *   TRONRENTAL_ACCOUNT_ID  optional: a team account the key may act on.
  *   TRONRENTAL_MCP_URL     optional: the remote MCP endpoint (default https://mcp.tronrental.com/mcp).
  *   TRONRENTAL_API_URL     optional: the REST base of the sign-up tools (default https://api.tronrental.com/v1).
+ *                          Both only https on tronrental.com or a subdomain, or localhost (endpoint.ts).
  */
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { Bridge, createServer } from "./bridge.js";
+import { EndpointError } from "./endpoint.js";
 
-const bridge = new Bridge({
-  apiKey: process.env.TRONRENTAL_API_KEY?.trim(),
-  accountId: process.env.TRONRENTAL_ACCOUNT_ID?.trim() || undefined,
-  mcpUrl: process.env.TRONRENTAL_MCP_URL?.trim() || undefined,
-  apiUrl: process.env.TRONRENTAL_API_URL?.trim() || undefined,
-});
+let bridge: Bridge;
+try {
+  bridge = new Bridge({
+    apiKey: process.env.TRONRENTAL_API_KEY?.trim(),
+    accountId: process.env.TRONRENTAL_ACCOUNT_ID?.trim() || undefined,
+    mcpUrl: process.env.TRONRENTAL_MCP_URL?.trim() || undefined,
+    apiUrl: process.env.TRONRENTAL_API_URL?.trim() || undefined,
+  });
+} catch (e) {
+  if (!(e instanceof EndpointError)) throw e;
+  process.stderr.write(`tronrental-mcp: ${e.message}\n`);
+  process.exit(1);
+}
 
 const server = await createServer(bridge);
 await server.connect(new StdioServerTransport());

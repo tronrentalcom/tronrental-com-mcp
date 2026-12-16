@@ -9,6 +9,7 @@ import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ErrorCode, McpError, type CallToolResult, type Tool } from "@modelcontextprotocol/sdk/types.js";
+import { trustedEndpoint } from "./endpoint.js";
 import { commandHelp, commandName, missingRequired, parseArgv, toolArguments, type GlobalFlags } from "./args.js";
 import { CliError, StoredOAuthProvider, login, logout } from "./oauth.js";
 import { errorData, human, resultData } from "./output.js";
@@ -96,7 +97,8 @@ Flags:
   --yes                   withdraw without the confirmation question (scripts only)
   --api-key <key>         use an API key (or TRONRENTAL_API_KEY) instead of the sign-in
   --account <id>          act on a team account the credentials may act on (TRONRENTAL_ACCOUNT_ID)
-  --server <url>          another MCP endpoint (TRONRENTAL_MCP_URL), default ${DEFAULT_SERVER}
+  --server <url>          another TronRental MCP endpoint (TRONRENTAL_MCP_URL), default ${DEFAULT_SERVER};
+                          only https on tronrental.com or a subdomain, or localhost
   --register-client       login: register this CLI with the server (DCR) instead of the published client document`;
 
 type Credential = { kind: "key"; key: string } | { kind: "oauth"; provider: StoredOAuthProvider };
@@ -298,14 +300,19 @@ async function runTool(ctx: Context, word: string, positionals: string[], flags:
   }
 }
 
+/** The MCP endpoint, checked before any credential, the keychain or the browser is touched. */
+function server(globals: GlobalFlags, io: Io): string {
+  const raw = (globals.server ?? io.env.TRONRENTAL_MCP_URL?.trim()) || DEFAULT_SERVER;
+  try {
+    return trustedEndpoint(globals.server ? "--server" : "TRONRENTAL_MCP_URL", raw).href;
+  } catch (e) {
+    throw new CliError(e instanceof Error ? e.message : String(e), 2);
+  }
+}
+
 export async function main(argv: string[], io: Io): Promise<number> {
   try {
     const { globals, positionals, flags } = parseArgv(argv);
-    const ctx: Context = {
-      globals,
-      io,
-      server: (globals.server ?? io.env.TRONRENTAL_MCP_URL?.trim()) || DEFAULT_SERVER,
-    };
     if (globals.version) {
       io.stdout(VERSION);
       return 0;
@@ -316,6 +323,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
       return 0;
     }
     if (word === "help") return main([rest[0], "--help", ...argv.filter((a) => a !== "help" && a !== rest[0])], io);
+    const ctx: Context = { globals, io, server: server(globals, io) };
     switch (word) {
       case "login": {
         const store = await io.store();

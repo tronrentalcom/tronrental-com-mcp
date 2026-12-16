@@ -1,6 +1,6 @@
 {
   "name": "@tronrental-com/mcp-server",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "MCP stdio bridge to the TronRental remote MCP server — rent TRON energy and bandwidth from AI agents",
   "mcpName": "io.github.tronrental-com/tronrental",
   "repository": {

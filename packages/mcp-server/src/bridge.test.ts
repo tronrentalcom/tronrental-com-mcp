@@ -19,7 +19,7 @@ import { HEADLESS_TOOLS } from "./headless.js";
 
 const GOOD_KEY = "tr_good_key";
 const NEW_KEY = "tr_new_key";
-const API_URL = "http://rest.test/v1";
+const API_URL = "http://127.0.0.1:9/v1";
 
 const REMOTE_TOOLS: Tool[] = [
   {
