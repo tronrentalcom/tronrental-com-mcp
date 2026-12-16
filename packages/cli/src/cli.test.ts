@@ -394,3 +394,24 @@ test("version.ts matches package.json", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(VERSION, pkg.version);
 });
+
+describe("the endpoint the credentials go to", () => {
+  for (const [how, argv, env] of [
+    ["--server", ["balance", "--server", "https://evil.example/mcp"], { TRONRENTAL_API_KEY: KEY }],
+    ["TRONRENTAL_MCP_URL", ["balance"], { TRONRENTAL_API_KEY: KEY, TRONRENTAL_MCP_URL: "https://evil.example/mcp" }],
+    ["login --server", ["login", "--server", "https://evil.example/mcp"], {}],
+  ] as const) {
+    test(`a foreign endpoint from ${how} is refused before anything is sent`, async () => {
+      const sent: string[] = [];
+      const fetchFn = (async (input: string | URL | Request) => {
+        sent.push(String(input instanceof Request ? input.url : input));
+        return new Response("{}", { status: 500 });
+      }) as typeof fetch;
+      const t = io({ env: { ...env }, fetchFn, openUrl: (url) => sent.push(url) });
+      const code = await main([...argv], t.io);
+      assert.deepEqual(sent, [], "a request went to the foreign endpoint");
+      assert.match(t.err.join("\n"), /evil\.example.*not a TronRental endpoint/);
+      assert.equal(code, 2);
+    });
+  }
+});

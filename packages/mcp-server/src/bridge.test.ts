@@ -214,3 +214,33 @@ describe("without an API key", () => {
     assert.equal(log.length, 0);
   });
 });
+
+describe("the endpoints the key and the password go to", () => {
+  /** Records every request instead of sending it: a refused endpoint must see none. */
+  const recorder = () => {
+    const sent: string[] = [];
+    const fetchFn = (async (input: string | URL | Request) => {
+      sent.push(String(input instanceof Request ? input.url : input));
+      return new Response("{}", { status: 500 });
+    }) as typeof fetch;
+    return { sent, fetchFn };
+  };
+
+  test("a foreign TRONRENTAL_MCP_URL is refused before the API key is sent anywhere", async () => {
+    const { sent, fetchFn } = recorder();
+    assert.throws(
+      () => new Bridge({ apiKey: GOOD_KEY, mcpUrl: "https://evil.example/mcp", fetchFn }),
+      /TRONRENTAL_MCP_URL.*evil\.example.*not a TronRental endpoint/,
+    );
+    assert.deepEqual(sent, []);
+  });
+
+  test("a foreign TRONRENTAL_API_URL is refused before the email and password are sent anywhere", async () => {
+    const { sent, fetchFn } = recorder();
+    assert.throws(
+      () => new Bridge({ apiUrl: "https://tronrental.com@evil.example/v1", fetchFn }),
+      /TRONRENTAL_API_URL.*not a TronRental endpoint/,
+    );
+    assert.deepEqual(sent, []);
+  });
+});
